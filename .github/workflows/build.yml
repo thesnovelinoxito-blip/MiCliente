@@ -569,5 +569,4 @@ jobs:
             !proj/build/libs/*-dev.jar
             !proj/build/libs/*-sources.jar
           if-no-files-found: error
- 
-Claude finished the response
+
