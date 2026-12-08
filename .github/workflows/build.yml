@@ -1,5 +1,21 @@
-H4sIAAAAAAAAA+wda3PbNrKf8ytQz9wNVdu0KEt20jTpOXEevrETN86j10ymA5GQzIQkWD5syVf/
-99tdgBRfetmx2swJbSyRWCyAxWJ3gV1AcWTvfHfHqQ1pv9ejT0jVT/pu9Xbbvd1er93pfNe22rvd
+name: Build MiClient
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparar proyecto (template Forge 1.7.10 + codigo de MiClient)
+        run: |
+          git clone --depth 1 https://github.com/GTNewHorizons/ExampleMod1.7.10.git proj
+          rm -rf proj/.git proj/.github proj/src
+          base64 -d <<'B64' | tar xz -C proj
+          H4sIAAAAAAAAA+w9+3fTuNL8zF8hes7e49Di2nk0QIF7Cy2Pe1q2S7vw7XI49yi2kggcK1h2X3f5378ZyXb8UB5tSdi9G+3S2NLo
+          H4sIAAAAAAAAA+wda3PbNrKf8ytQz9wNVdu0KEt20jTpOXEevrETN86j10ymA5GQzIQkWD5syVf/99tdgBRfetmx2swJbSyRWCyAxWJ3gV1AcWTvfHfHqQ1pv9ejT0jVT/pu9Xbbvd1er93pfNe22rvd
 3e9Y764bhimNEx4x9l0kZTILbl7+N5piGH+fu8FdMsEy429Z8N6yOnu99fivIuXj/5lf8DtiguXn
 f6cDbLAe/xWk8vj74i5Y4Abjv2dZ6/FfRaqNv+/aniuC5CsywqLjv9fe323v7sH4d7ud9fxfSZo+
 /r50Uk/EX4EPFp7/e512u4P6fw++r8d/FWn++L8NkreuL6IT6ZgItHwdOMB73e7U8e/udjP5v7eH
@@ -517,3 +533,33 @@ P12r3/mn59/+n/9nT/61X/jKP/lC/5/tff3f/tSf2PyX3/+J7/T+01/62sXWb/39//33a5/50eB/
 MPI3eiXcPT4tWdv454UzCya+98IJStZLzxuWeNheK0DP4JNyuVwsi9rOHT/gNVXLlXJFvB+2lRQU
 Tokkezrpez76voC0ZxH+7/P0gdfzdt0BNS5z11v6DIon3l+IJxbP4lk8i2fxLJ7Fs3gWz+JZPItn
 8SyexbN4Fs/iWTyLZ/EsnsWzeBbP4lk8H9Pn/wfKo/DGAIACAA==
+B64
+          cd proj
+          sed -i -E 's/^modName[[:space:]]*=.*/modName = MiClient/' gradle.properties
+          sed -i -E 's/^modId[[:space:]]*=.*/modId = miclient/' gradle.properties
+          sed -i -E 's/^modGroup[[:space:]]*=.*/modGroup = me.miclient/' gradle.properties
+          sed -i -E 's/^generateGradleTokenClass[[:space:]]*=.*/generateGradleTokenClass = me.miclient.Tags/' gradle.properties
+          grep -E '^(modName|modId|modGroup|generateGradleTokenClass)' gradle.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: proj/.java-version
+
+      - name: Compilar
+        working-directory: proj
+        env:
+          VERSION: 1.0.0
+        run: |
+          chmod +x gradlew
+          ./gradlew assemble --no-daemon --stacktrace
+
+      - name: Subir el jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiClient-mod
+          path: |
+            proj/build/libs/*.jar
+            !proj/build/libs/*-dev.jar
+            !proj/build/libs/*-sources.jar
+          if-no-files-found: error
